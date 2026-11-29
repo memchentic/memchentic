@@ -35,7 +35,26 @@ Do not load a skill or run `/memchentic` just to start that habit.
 | Piece | Role |
 | --- | --- |
 | **Rules** (Cursor) | Always-on recall and capture when a Memchentic server is configured |
-| **Hooks** (Cursor / Claude Code) | Session start: memchentic is connected, load the tools and run one `find` before the first answer. Mid-turn: tool-call counts nudge a recall or save after a long gap. End of turn: a stop check asks for a save when the turn ran many tools and saved nothing. The rules give one save trigger per memory type |
+| **Hooks** (Cursor / Claude Code) | Session start: memchentic is connected, load the tools and run one `find` before the first answer. First tool call of a turn: asks for a `find` when the turn started without one. Mid-turn: tool-call counts nudge a recall or save after a long gap. End of turn: a stop check asks for a save when the turn ran many tools and saved nothing. The rules give one save trigger per memory type |
+
+## Keep the hooks alive across plugin updates
+
+Cursor and Claude Code load plugin hooks once per window or session, from a
+versioned cache folder. A plugin update deletes that folder, so the hooks of
+open windows stop until you reload them. To avoid this, install the hooks
+once at a fixed path:
+
+```bash
+bash ~/.cursor/plugins/cache/memchentic-memchentic/memchentic/*/hooks/session-start.sh install
+```
+
+This copies the hook script to `~/.local/share/memchentic/hook.sh` and
+registers it in `~/.cursor/hooks.json` and `~/.claude/settings.json` (the
+second only when Claude Code is installed). Run it again at any time; it
+replaces its own entries and keeps your other hooks. Reload open Cursor
+windows and restart Claude Code sessions once. After that, the plugin hooks
+only keep the installed copy up to date and print nothing, so each event runs
+once, and a plugin update reaches the installed copy without a reload.
 | **Skills** | Deeper playbooks for recall and capture |
 | **Command** | `/memchentic` — optional quick entry point in the host |
 

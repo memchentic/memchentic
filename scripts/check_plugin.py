@@ -282,7 +282,7 @@ def check_script(files: Files) -> list[str]:
     with tempfile.TemporaryDirectory() as tmp:
         script = Path(tmp) / "hook.sh"
         script.write_text(text)
-        env = {**os.environ, "TMPDIR": tmp}
+        env = {**os.environ, "TMPDIR": tmp, "HOME": tmp, "XDG_DATA_HOME": tmp}
 
         def run(args: list[str], payload: dict) -> dict | None:
             label = f"{HOOK_SCRIPT} {' '.join(args)}".strip()

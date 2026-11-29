@@ -18,8 +18,15 @@ run `hooks/session-start.sh`, which prints text only (no network, no login).
 
 | Host | File | Events |
 | --- | --- | --- |
-| Cursor | `hooks/hooks.json` | `sessionStart` (full loop), `postToolUse` (short reminder, at most every 5 min) |
-| Claude Code | `hooks/claude.json` | `SessionStart` (full loop), `UserPromptSubmit` and `PostToolUse` (short reminder; tool reminder at most every 5 min) |
+| Cursor | `hooks/hooks.json` | `sessionStart` (full loop), `postToolUse` (counts tool calls; nudges after 15 calls without a recall or 20 without a save), `stop` (capture check, below) |
+| Claude Code | `hooks/claude.json` | `SessionStart` (full loop), `UserPromptSubmit` (short reminder), `PostToolUse` (same counting as Cursor), `Stop` (capture check) |
+
+**Capture check.** When a turn ran 10 or more tool calls and saved nothing,
+the stop hook asks the agent for one follow-up: save what the turn taught, or
+say in one line that nothing qualifies. Cursor sends it as a follow-up
+message (`loop_limit` 1); Claude Code continues the turn once
+(`stop_hook_active` prevents a loop). The counters live in a small state file
+per conversation under `$TMPDIR`; the hooks make no network calls.
 
 No per-session skill load and no `/memchentic` are required to start the
 habit.

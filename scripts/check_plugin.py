@@ -165,8 +165,8 @@ def check_hooks(files: Files) -> list[str]:
     """Each host manifest names its own hook file with only its own event schema."""
     errors: list[str] = []
     expected = {
-        "claude": (CLAUDE_HOOKS, None, ["PostToolUse", "SessionStart", "UserPromptSubmit"]),
-        "cursor": (CURSOR_HOOKS, 1, ["postToolUse", "sessionStart"]),
+        "claude": (CLAUDE_HOOKS, None, ["PostToolUse", "SessionStart", "Stop", "UserPromptSubmit"]),
+        "cursor": (CURSOR_HOOKS, 1, ["postToolUse", "sessionStart", "stop"]),
     }
     for host, (want, version, events) in expected.items():
         ref = parse(files, MANIFESTS[host], errors).get("hooks", "")
@@ -269,7 +269,7 @@ def check_size(files: Files) -> list[str]:
 
 
 def check_script(files: Files) -> list[str]:
-    """The hook script prints valid JSON for every host mode, and tool modes throttle."""
+    """The hook script prints valid JSON for every mode, nudges on gaps, and checks turn ends."""
     errors: list[str] = []
     text = files.get(HOOK_SCRIPT)
     if text is None:
@@ -283,43 +283,72 @@ def check_script(files: Files) -> list[str]:
         script = Path(tmp) / "hook.sh"
         script.write_text(text)
         env = {**os.environ, "TMPDIR": tmp}
-        for args, key in (
-            ([], "hookSpecificOutput"),
-            (["prompt"], "hookSpecificOutput"),
-            (["tool"], "hookSpecificOutput"),
-            (["cursor"], "additional_context"),
-            (["cursor-tool"], "additional_context"),
-        ):
+
+        def run(args: list[str], payload: dict) -> dict | None:
             label = f"{HOOK_SCRIPT} {' '.join(args)}".strip()
-            for attempt in ("first", "repeat"):
-                run = subprocess.run(
-                    ["bash", str(script), *args],
-                    input=json.dumps({"session_id": label, "conversation_id": label}),
-                    capture_output=True,
-                    text=True,
-                    timeout=10,
-                    env=env,
-                    check=False,
-                )
-                try:
-                    out = json.loads(run.stdout)
-                except json.JSONDecodeError:
-                    detail = run.stderr.strip()[:200]
-                    errors.append(f"{label}: exit {run.returncode}, output is not JSON: {detail}")
-                    break
-                throttled = attempt == "repeat" and bool(args) and args[0].endswith("tool")
-                if throttled:
-                    if out != {}:
-                        errors.append(f"{label}: repeat within the throttle printed {list(out)}")
-                    continue
-                if list(out) != [key]:
-                    errors.append(f"{label}: top-level keys {list(out)}, expected [{key!r}]")
-                nested = out.get("hookSpecificOutput")
-                ctx = (nested if isinstance(nested, dict) else out)
-                context = ctx.get("additionalContext") or ctx.get("additional_context", "")
-                if not 0 < len(context) <= HOOK_CONTEXT_MAX_CHARS:
-                    limit = HOOK_CONTEXT_MAX_CHARS
-                    errors.append(f"{label}: context length {len(context)} is not within 1..{limit}")
+            proc = subprocess.run(
+                ["bash", str(script), *args],
+                input=json.dumps(payload),
+                capture_output=True,
+                text=True,
+                timeout=10,
+                env=env,
+                check=False,
+            )
+            try:
+                out = json.loads(proc.stdout)
+            except json.JSONDecodeError:
+                detail = proc.stderr.strip()[:200]
+                errors.append(f"{label}: exit {proc.returncode}, output is not JSON: {detail}")
+                return None
+            return out if isinstance(out, dict) else None
+
+        def context(out: dict | None) -> str:
+            if not out:
+                return ""
+            nested = out.get("hookSpecificOutput")
+            ctx = nested if isinstance(nested, dict) else out
+            return str(
+                ctx.get("additionalContext")
+                or ctx.get("additional_context")
+                or ctx.get("followup_message")
+                or ctx.get("reason")
+                or ""
+            )
+
+        for args, key in (([], "hookSpecificOutput"), (["cursor"], "additional_context")):
+            out = run(args, {})
+            label = f"{HOOK_SCRIPT} {' '.join(args)}".strip()
+            if out is not None and list(out) != [key]:
+                errors.append(f"{label}: top-level keys {list(out)}, expected [{key!r}]")
+            if out is not None and not 0 < len(context(out)) <= HOOK_CONTEXT_MAX_CHARS:
+                errors.append(f"{label}: context length is not within 1..{HOOK_CONTEXT_MAX_CHARS}")
+
+        hosts = {
+            "claude": ("tool", "stop", "mcp__memchentic__remember", {"stop_hook_active": True}),
+            "cursor": ("cursor-tool", "cursor-stop", "MCP:remember", {"loop_count": 1}),
+        }
+        for host, (tool_mode, stop_mode, save_tool, repeat) in hosts.items():
+            ids = {"conversation_id": host, "session_id": host, "generation_id": "g1"}
+            if host == "claude" and not context(run(["prompt"], ids)):
+                errors.append(f"{HOOK_SCRIPT} prompt: no reminder")
+            outs = [run([tool_mode], {**ids, "tool_name": "Shell"}) for _ in range(20)]
+            if any(context(o) for o in outs[:14]):
+                errors.append(f"{HOOK_SCRIPT} {tool_mode}: reminder before 15 tool calls")
+            if "recall" not in context(outs[14]) or "save" not in context(outs[19]):
+                errors.append(f"{HOOK_SCRIPT} {tool_mode}: no recall nudge at 15 or save nudge at 20")
+            stop_in = {**ids, "status": "completed", "loop_count": 0, "stop_hook_active": False}
+            if "capture check" not in context(run([stop_mode], stop_in)):
+                errors.append(f"{HOOK_SCRIPT} {stop_mode}: no capture check after 20 calls and no save")
+            if context(run([stop_mode], {**stop_in, **repeat})):
+                errors.append(f"{HOOK_SCRIPT} {stop_mode}: check repeats on the follow-up stop")
+            ids["generation_id"] = "g2"
+            if host == "claude":
+                run(["prompt"], ids)
+            for name in ("Shell", save_tool, *["Shell"] * 10):
+                run([tool_mode], {**ids, "tool_name": name})
+            if context(run([stop_mode], stop_in | ids)):
+                errors.append(f"{HOOK_SCRIPT} {stop_mode}: capture check despite a save this turn")
     return errors
 
 

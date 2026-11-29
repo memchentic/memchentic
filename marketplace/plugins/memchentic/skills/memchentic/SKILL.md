@@ -57,6 +57,6 @@ you (me)
 
 The memchentic server sends the same loop in its MCP instructions to every
 client, and tool results carry a nudge after a stretch without saves. The
-plugin repeats the loop: Cursor through its always-on rules and hooks, Claude
-Code through its hooks. Install the plugin; do not rely on loading this index
+plugin repeats the loop: Cursor through its always-on rules and a
+session-start hook, Claude Code through its session-start hook. Install the plugin; do not rely on loading this index
 skill to start the habit.

@@ -1,8 +1,8 @@
 ---
 description: >-
   memchentic capture: always on while the memchentic MCP tools are connected.
-  Save durable insights as soon as they are learned, with no per-turn limit.
-  Never store secrets.
+  One save trigger per memory type; save the moment it happens, mid-turn,
+  with no per-turn limit. Never store secrets.
 alwaysApply: true
 ---
 
@@ -11,36 +11,45 @@ alwaysApply: true
 ## Gate
 
 Same gate and precedence as `memchentic-recall`, plan mode included: saving
-a memory does not edit the workspace. If a save fails, keep the insight and
+a memory does not edit the workspace. If a save fails, keep the lesson and
 save it at the next step.
 
-## When
+## Save the moment it happens
 
-Save as soon as you learn something durable. Do not wait for the end of the
-task or the turn. "Verified" means you observed it yourself, not that the
-task is finished. There is no per-turn limit: a long task saves as it goes.
+Each memory type has its own trigger. When the trigger happens, save, then
+continue the task. Do not wait for the end of the task or the turn. There is
+no per-turn limit.
 
-Durable means any of:
+| When you just… | Save |
+| --- | --- |
+| found why something broke, or hit a non-obvious quirk, gotcha, or failed approach | `remember` type `insight`: the cause, the fix or workaround, the condition |
+| chose one approach over another, or the user did (plan locked, design picked) | `remember` type `decision`: the choice, the reason, the paths |
+| heard the user say how they want work done ("always", "never", "only", "prefer") | `remember` type `preference` |
+| were corrected by the user on your work or approach | `remember` type `feedback`: what was wrong, what they want instead |
+| were given a standing order for future work | `remember` type `instruction` |
+| pinned down a stable fact that took digging (where X lives, how parts connect, what a tool really does) | `remember` type `fact` |
+| found a sequence of steps that works and will be needed again | `guide_write`: when X, do Y |
+| learned something worth keeping that fits none of the above | `remember` type `note` |
 
-- a non-obvious bug: root cause and fix;
-- a decision or architecture choice, with the reason and paths;
-- a failed approach and the condition that made it fail;
-- a workflow, command, library, API, or environment quirk that took effort
-  to find, including the result of web or docs research;
-- a user preference, correction, or scope cut ("ignore X", "only Y").
+Research counts: a web or docs lookup that answered a non-obvious question
+is an `insight` or a `fact`. A lesson that is both a record and a how-to:
+write both.
 
-Save points to check: research done, a user correction, a plan or design
-locked, a root cause found, a check passing after a fix.
+## Mid-turn
 
-Before you switch subtasks or hand off, save what the last step taught.
-When a memchentic nudge, reminder, or end-of-turn capture check arrives,
-act on it: save what qualifies, or say in one line that nothing does.
+Each time you finish a step (a test passes, a group of files is written, a
+to-do item is done, research ends), ask: did this step trigger a row above?
+If yes, save now. Before you switch subtasks or hand off, save what the last
+step taught.
+
+## End of turn
+
+Before you end a turn that did real work, look back over it once. Save each
+trigger you missed. Then rate the memories you opened (rule
+`memchentic-recall`).
 
 ## How
 
-- Records: `remember` with a real `type` (fact, preference, decision,
-  instruction, feedback, insight, note). Reusable "when X, do Y" advice:
-  `guide_write`. A lesson that is both: write both.
 - Personal by default. Write to a group only when the user asked or the
   insight is plainly team knowledge.
 - Near-duplicate refused: `open` the named id and `revise` it if it is yours.

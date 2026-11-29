@@ -12,16 +12,14 @@ The plugin supports Cursor and Claude Code, both the desktop app and the CLI.
 The memchentic server also sends the loop in its MCP instructions, so any MCP
 client gets the core behavior; the plugin repeats it inside the session.
 
-- **Cursor** — alwaysApply rules plus `sessionStart`, `postToolUse` and
-  `stop` hooks.
-- **Claude Code** — `SessionStart`, `UserPromptSubmit`, `PostToolUse` and
-  `Stop` hooks.
+- **Cursor** — alwaysApply rules plus a `sessionStart` hook.
+- **Claude Code** — a `SessionStart` hook.
 
-The tool hooks count calls and nudge the agent after a long stretch without a
-recall or a save. The stop hooks end a long turn that saved nothing with one
-capture check: save what the turn taught, or say nothing qualifies.
+The session-start hook primes memchentic at the start of each session. The
+rules give one save trigger per memory type and say when to recall: at the
+start of a turn, mid-turn, and at the end of a turn.
 
-The hooks print text only. They make no network calls and need no login: the
+The hook prints text only. They make no network calls and need no login: the
 agent reaches memchentic only through its MCP connection.
 
 ## Install — Cursor

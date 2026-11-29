@@ -6,19 +6,6 @@
         "command": "bash \"${CURSOR_PLUGIN_ROOT}/hooks/session-start.sh\" cursor",
         "timeout": 10
       }
-    ],
-    "postToolUse": [
-      {
-        "command": "bash \"${CURSOR_PLUGIN_ROOT}/hooks/session-start.sh\" cursor-tool",
-        "timeout": 10
-      }
-    ],
-    "stop": [
-      {
-        "command": "bash \"${CURSOR_PLUGIN_ROOT}/hooks/session-start.sh\" cursor-stop",
-        "timeout": 10,
-        "loop_limit": 1
-      }
     ]
   }
 }

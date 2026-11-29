@@ -165,8 +165,8 @@ def check_hooks(files: Files) -> list[str]:
     """Each host manifest names its own hook file with only its own event schema."""
     errors: list[str] = []
     expected = {
-        "claude": (CLAUDE_HOOKS, None, ["SessionStart"]),
-        "cursor": (CURSOR_HOOKS, 1, ["sessionStart"]),
+        "claude": (CLAUDE_HOOKS, None, ["PostToolUse", "SessionStart", "Stop", "UserPromptSubmit"]),
+        "cursor": (CURSOR_HOOKS, 1, ["postToolUse", "sessionStart", "stop"]),
     }
     for host, (want, version, events) in expected.items():
         ref = parse(files, MANIFESTS[host], errors).get("hooks", "")
@@ -324,8 +324,8 @@ def check_script(files: Files) -> list[str]:
             if out is not None and not 0 < len(context(out)) <= HOOK_CONTEXT_MAX_CHARS:
                 errors.append(f"{label}: context length is not within 1..{HOOK_CONTEXT_MAX_CHARS}")
 
-        if run(["cursor-tool"], {"tool_name": "Shell"}) != {}:
-            errors.append(f"{HOOK_SCRIPT} cursor-tool: a stale hook entry must print {{}}")
+        if run(["legacy"], {"tool_name": "Shell"}) != {}:
+            errors.append(f"{HOOK_SCRIPT} legacy: a stale hook entry must print {{}}")
     return errors
 
 

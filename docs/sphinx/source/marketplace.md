@@ -35,7 +35,7 @@ Do not load a skill or run `/memchentic` just to start that habit.
 | Piece | Role |
 | --- | --- |
 | **Rules** (Cursor) | Always-on recall and capture when a Memchentic server is configured |
-| **Hooks** (Cursor / Claude Code) | Session-start priming: memchentic is connected, load the tools and run one `find` before the first answer, plus the loop in short form. The rules give one save trigger per memory type and say when to recall: at the start of a turn, mid-turn, and at the end of a turn |
+| **Hooks** (Cursor / Claude Code) | Session start: memchentic is connected, load the tools and run one `find` before the first answer. Mid-turn: tool-call counts nudge a recall or save after a long gap. End of turn: a stop check asks for a save when the turn ran many tools and saved nothing. The rules give one save trigger per memory type |
 | **Skills** | Deeper playbooks for recall and capture |
 | **Command** | `/memchentic` — optional quick entry point in the host |
 

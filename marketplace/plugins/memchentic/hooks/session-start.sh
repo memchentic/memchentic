@@ -1,11 +1,17 @@
 #!/usr/bin/env bash
-# memchentic session-start hook: put the always-on memory loop in front of the
-# agent and prime the memchentic tools. No network, no secrets, no auth: the
-# agent reaches memchentic only through its MCP connection.
-# Usage: session-start.sh [cursor]
-#   (none)  Claude Code SessionStart
-#   cursor  Cursor sessionStart
-#   other   stale hook entries from an older plugin version: no output
+# memchentic hooks: keep the always-on recall and capture loop in front of the
+# agent at the start, mid-turn and end of each turn. No network. No secrets. No
+# auth: the agent reaches memchentic only through its MCP connection. The hooks
+# print text and count tool calls in a local state file.
+# Usage: session-start.sh [prompt|tool|stop|cursor|cursor-tool|cursor-stop]
+#   (none)       Claude Code SessionStart: full loop
+#   prompt       Claude Code UserPromptSubmit: short reminder, starts a turn
+#   tool         Claude Code PostToolUse: counts calls, nudges on long gaps
+#   stop         Claude Code Stop: end-of-turn save check
+#   cursor       Cursor sessionStart: full loop
+#   cursor-tool  Cursor postToolUse: counts calls, nudges on long gaps
+#   cursor-stop  Cursor stop: end-of-turn save check
+#   other        stale hook entries from an older plugin version: no output
 set -euo pipefail
 
 # shellcheck disable=SC2016
@@ -33,13 +39,98 @@ Personal by default; write to a group only when the user asked or it is plainly 
 
 Details: skills memchentic-recall, memchentic-capture, and memchentic-tools.'
 
+REMINDER='memchentic: run find before acting when the task starts or changes. Save with remember or guide_write the moment something durable comes out (insight, decision, preference, correction, fact). Allowed in plan mode; not counted against other budgets.'
+
+RECALL_EVERY=15
+SAVE_EVERY=20
+STOP_MIN_TOOLS=10
+
 json_escape() {
   local s=${1//\\/\\\\}
   s=${s//\"/\\\"}
   printf '%s' "${s//$'\n'/\\n}"
 }
 
-case "${1:-}" in
+# Print the first string value of a top-level key in the hook input.
+# Nested JSON strings arrive escaped (\"key\"), so they never match.
+field() {
+  if [[ ${input} =~ \"$1\"[[:space:]]*:[[:space:]]*\"([^\"]*)\" ]]; then
+    printf '%s' "${BASH_REMATCH[1]}"
+  fi
+}
+
+# State per conversation: turn id, tools this turn, saves this turn,
+# tools since the last save, tools since the last recall.
+load_state() {
+  local id
+  id=$(field conversation_id)
+  [[ -n ${id} ]] || id=$(field session_id)
+  id=${id//[^A-Za-z0-9_-]/}
+  state_dir=${TMPDIR:-/tmp}/memchentic.hooks.${UID:-0}
+  mkdir -p "${state_dir}"
+  state_file=${state_dir}/${id:-default}.state
+  turn='' turn_tools=0 turn_saves=0 since_save=0 since_recall=0
+  if [[ -f ${state_file} ]]; then
+    read -r turn turn_tools turn_saves since_save since_recall <"${state_file}" || true
+  fi
+}
+
+save_state() {
+  printf '%s %s %s %s %s\n' "${turn:--}" "${turn_tools:-0}" "${turn_saves:-0}" \
+    "${since_save:-0}" "${since_recall:-0}" >"${state_file}"
+}
+
+new_turn() {
+  turn=$1 turn_tools=0 turn_saves=0
+}
+
+# Count one tool call. Print a reminder when a gap reaches its threshold.
+count_tool() {
+  local tool gen note=''
+  tool=$(field tool_name)
+  gen=$(field generation_id)
+  [[ -z ${gen} || ${gen} == "${turn}" ]] || new_turn "${gen}"
+  turn_tools=$((turn_tools + 1))
+  case "${tool}" in
+    *remember | *guide_write | *revise)
+      turn_saves=$((turn_saves + 1)) since_save=0 since_recall=0
+      ;;
+    *find | *guide_find | *about_path | *open | *since | *by_tag | *browse)
+      since_recall=0 since_save=$((since_save + 1))
+      ;;
+    *)
+      since_save=$((since_save + 1)) since_recall=$((since_recall + 1))
+      ;;
+  esac
+  if (( since_save > 0 && since_save % SAVE_EVERY == 0 )); then
+    note="memchentic: ${since_save} tool calls since your last save. If anything durable came out of them (a root cause, a library or API quirk, a research result, a decision, a user correction), save it now with remember or guide_write, then continue. Allowed in plan mode."
+  elif (( since_recall > 0 && since_recall % RECALL_EVERY == 0 )); then
+    note="memchentic: ${since_recall} tool calls since your last recall. If the work has moved to a new subsystem, library, or path, run find for it before the next step."
+  fi
+  save_state
+  printf '%s' "${note}"
+}
+
+# Print the end-of-turn check when the turn ran many tools and saved nothing.
+stop_check() {
+  local check=''
+  if (( turn_tools >= STOP_MIN_TOOLS && turn_saves == 0 )); then
+    check="memchentic capture check (automatic): this turn ran ${turn_tools} tool calls and saved nothing to memchentic. Look back over the turn. If it produced anything durable (a root cause and fix, a library or API quirk, a research result, a decision and why, a user preference or correction), save it now with remember or guide_write; this is allowed in plan mode. If nothing qualifies, reply with one short line saying so. Do not redo or extend the task."
+  fi
+  turn_tools=0
+  save_state
+  printf '%s' "${check}"
+}
+
+mode=${1:-}
+input=''
+case "${mode}" in
+  prompt | tool | stop | cursor-tool | cursor-stop) input=$(cat || true) ;;
+  '' | cursor) ;;
+  *) cat >/dev/null || true ;;
+esac
+
+case "${mode}" in
   '')
     printf '{"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": "%s"}}\n' \
       "$(json_escape "${CONTEXT}")"
@@ -47,8 +138,50 @@ case "${1:-}" in
   cursor)
     printf '{"additional_context": "%s"}\n' "$(json_escape "${CONTEXT}")"
     ;;
+  cursor-tool | tool)
+    load_state
+    note=$(count_tool)
+    if [[ -z ${note} ]]; then
+      printf '{}\n'
+    elif [[ ${mode} == tool ]]; then
+      printf '{"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": "%s"}}\n' \
+        "$(json_escape "${note}")"
+    else
+      printf '{"additional_context": "%s"}\n' "$(json_escape "${note}")"
+    fi
+    ;;
+  cursor-stop)
+    load_state
+    check=''
+    if [[ $(field status) == completed && ! ${input} =~ \"loop_count\"[[:space:]]*:[[:space:]]*[1-9] ]]; then
+      check=$(stop_check)
+    fi
+    if [[ -n ${check} ]]; then
+      printf '{"followup_message": "%s"}\n' "$(json_escape "${check}")"
+    else
+      printf '{}\n'
+    fi
+    ;;
+  stop)
+    load_state
+    check=''
+    if [[ ! ${input} =~ \"stop_hook_active\"[[:space:]]*:[[:space:]]*true ]]; then
+      check=$(stop_check)
+    fi
+    if [[ -n ${check} ]]; then
+      printf '{"decision": "block", "reason": "%s"}\n' "$(json_escape "${check}")"
+    else
+      printf '{}\n'
+    fi
+    ;;
+  prompt)
+    load_state
+    new_turn "prompt-${RANDOM}"
+    save_state
+    printf '{"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": "%s"}}\n' \
+      "$(json_escape "${REMINDER}")"
+    ;;
   *)
-    cat >/dev/null || true
     printf '{}\n'
     ;;
 esac

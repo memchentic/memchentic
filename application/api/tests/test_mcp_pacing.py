@@ -63,6 +63,42 @@ def test_nudge_after_stretch_without_writes_and_not_after_a_write(
     assert not _nudged(_call(client, token, "find", query))
 
 
+def test_recent_write_outside_mcp_suppresses_the_nudge(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A save through the REST API counts as a write even though MCP never saw it."""
+    pacing.reset()
+    offset = [-25 * _MINUTE]
+    real_time = time.time
+    monkeypatch.setattr(pacing.time, "time", lambda: real_time() + offset[0])
+    token = register_user(client).token
+    query = {"query": uuid.uuid4().hex}
+
+    assert not _nudged(_call(client, token, "find", query))
+    resp = client.post(
+        "/api/memories",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"title": "pacing rest write", "body": uuid.uuid4().hex, "type": "note"},
+    )
+    assert resp.status_code == 200, resp.text
+
+    offset[0] = 0.0
+    assert not _nudged(_call(client, token, "find", query))
+
+
+def test_nudge_failure_returns_the_plain_result(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A pacing error is logged and the tool result is returned unchanged."""
+
+    async def boom(*_args: object, **_kwargs: object) -> str | None:
+        raise RuntimeError("pacing down")
+
+    monkeypatch.setattr(pacing, "capture_nudge", boom)
+    token = register_user(client).token
+    assert not _nudged(_call(client, token, "find", {"query": uuid.uuid4().hex}))
+
+
 def test_nudge_disabled_when_threshold_is_zero() -> None:
     """A threshold of 0 never nudges and never touches the database."""
     pacing.reset()

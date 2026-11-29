@@ -35,7 +35,7 @@ Do not load a skill or run `/memchentic` just to start that habit.
 | Piece | Role |
 | --- | --- |
 | **Rules** (Cursor) | Always-on recall and capture when a Memchentic server is configured |
-| **Hooks** (Cursor / Claude Code) | Session-start injection of the same loop, plus a short reminder after tool calls (at most every 5 minutes); Claude Code also gets one on every prompt |
+| **Hooks** (Cursor / Claude Code) | Session-start injection of the same loop; after-tool nudges after 15 calls without a recall or 20 without a save; an end-of-turn capture check when a turn ran 10 or more tools and saved nothing |
 | **Skills** | Deeper playbooks for recall and capture |
 | **Command** | `/memchentic` — optional quick entry point in the host |
 

@@ -9,9 +9,9 @@ Install steps: {doc}`install-marketplace`. Connect the server first:
 
 Install the plugin and connect the server. The agent recalls and captures on
 its own. The server already sends this loop in its MCP instructions to every
-client; the plugin repeats it inside Cursor (rules plus session-start and
-after-tool hooks) and Claude Code (session-start, per-prompt and after-tool
-hooks), in both the desktop apps and the CLIs. The hooks print text only:
+client; the plugin repeats it inside Cursor (rules plus a session-start
+hook) and Claude Code (a session-start hook), in both the desktop apps and
+the CLIs. The hooks print text only:
 they make no network calls and need no extra login.
 Do not load a skill or run `/memchentic` just to start that habit.
 
@@ -35,7 +35,7 @@ Do not load a skill or run `/memchentic` just to start that habit.
 | Piece | Role |
 | --- | --- |
 | **Rules** (Cursor) | Always-on recall and capture when a Memchentic server is configured |
-| **Hooks** (Cursor / Claude Code) | Session-start injection of the same loop; after-tool nudges after 15 calls without a recall or 20 without a save; an end-of-turn capture check when a turn ran 10 or more tools and saved nothing |
+| **Hooks** (Cursor / Claude Code) | Session-start priming: memchentic is connected, load the tools and run one `find` before the first answer, plus the loop in short form. The rules give one save trigger per memory type and say when to recall: at the start of a turn, mid-turn, and at the end of a turn |
 | **Skills** | Deeper playbooks for recall and capture |
 | **Command** | `/memchentic` — optional quick entry point in the host |
 

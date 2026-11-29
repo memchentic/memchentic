@@ -165,8 +165,8 @@ def check_hooks(files: Files) -> list[str]:
     """Each host manifest names its own hook file with only its own event schema."""
     errors: list[str] = []
     expected = {
-        "claude": (CLAUDE_HOOKS, None, ["PostToolUse", "SessionStart", "Stop", "UserPromptSubmit"]),
-        "cursor": (CURSOR_HOOKS, 1, ["postToolUse", "sessionStart", "stop"]),
+        "claude": (CLAUDE_HOOKS, None, ["SessionStart"]),
+        "cursor": (CURSOR_HOOKS, 1, ["sessionStart"]),
     }
     for host, (want, version, events) in expected.items():
         ref = parse(files, MANIFESTS[host], errors).get("hooks", "")
@@ -269,7 +269,7 @@ def check_size(files: Files) -> list[str]:
 
 
 def check_script(files: Files) -> list[str]:
-    """The hook script prints valid JSON for every mode, nudges on gaps, and checks turn ends."""
+    """The hook script prints the session-start context for each host and nothing else."""
     errors: list[str] = []
     text = files.get(HOOK_SCRIPT)
     if text is None:
@@ -324,31 +324,8 @@ def check_script(files: Files) -> list[str]:
             if out is not None and not 0 < len(context(out)) <= HOOK_CONTEXT_MAX_CHARS:
                 errors.append(f"{label}: context length is not within 1..{HOOK_CONTEXT_MAX_CHARS}")
 
-        hosts = {
-            "claude": ("tool", "stop", "mcp__memchentic__remember", {"stop_hook_active": True}),
-            "cursor": ("cursor-tool", "cursor-stop", "MCP:remember", {"loop_count": 1}),
-        }
-        for host, (tool_mode, stop_mode, save_tool, repeat) in hosts.items():
-            ids = {"conversation_id": host, "session_id": host, "generation_id": "g1"}
-            if host == "claude" and not context(run(["prompt"], ids)):
-                errors.append(f"{HOOK_SCRIPT} prompt: no reminder")
-            outs = [run([tool_mode], {**ids, "tool_name": "Shell"}) for _ in range(20)]
-            if any(context(o) for o in outs[:14]):
-                errors.append(f"{HOOK_SCRIPT} {tool_mode}: reminder before 15 tool calls")
-            if "recall" not in context(outs[14]) or "save" not in context(outs[19]):
-                errors.append(f"{HOOK_SCRIPT} {tool_mode}: no recall nudge at 15 or save nudge at 20")
-            stop_in = {**ids, "status": "completed", "loop_count": 0, "stop_hook_active": False}
-            if "capture check" not in context(run([stop_mode], stop_in)):
-                errors.append(f"{HOOK_SCRIPT} {stop_mode}: no capture check after 20 calls and no save")
-            if context(run([stop_mode], {**stop_in, **repeat})):
-                errors.append(f"{HOOK_SCRIPT} {stop_mode}: check repeats on the follow-up stop")
-            ids["generation_id"] = "g2"
-            if host == "claude":
-                run(["prompt"], ids)
-            for name in ("Shell", save_tool, *["Shell"] * 10):
-                run([tool_mode], {**ids, "tool_name": name})
-            if context(run([stop_mode], stop_in | ids)):
-                errors.append(f"{HOOK_SCRIPT} {stop_mode}: capture check despite a save this turn")
+        if run(["cursor-tool"], {"tool_name": "Shell"}) != {}:
+            errors.append(f"{HOOK_SCRIPT} cursor-tool: a stale hook entry must print {{}}")
     return errors
 
 

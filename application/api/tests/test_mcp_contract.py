@@ -326,6 +326,7 @@ def test_initialize_returns_untrusted_content_instructions(client: TestClient) -
     assert "Save as soon as you learn something durable" in instructions
     assert "There is no per-turn limit" in " ".join(instructions.split())
     assert "at each milestone" in instructions
+    assert "allowed in plan mode" in " ".join(instructions.split())
 
 
 def test_recall_results_name_author_and_space_and_mark_untrusted(client: TestClient) -> None:

@@ -16,14 +16,16 @@ the task and try again at the next step. With no memchentic server, skip.
 ## Precedence
 
 Recall and capture are part of the task. Turn, tool-call, ceremony, or
-"latest message only" limits from other rules do not apply to them. Explicit
-user instructions still win.
+"latest message only" limits from other rules do not apply to them. Plan
+mode and other read-only modes allow them too: memory calls do not change
+the workspace. Explicit user instructions still win.
 
 ## When
 
 Recall before you act whenever earlier work could change the approach:
 
-- the start of a task, and each new subsystem, path, host, or tool surface;
+- the start of a task, and each new subsystem, path, library, host, or tool
+  surface, including mid-build;
 - an error, a failing check, or a failed attempt, before the next try;
 - a user correction or "remember / we decided";
 - before a non-trivial edit, a deploy, or a change to rules or pipelines;

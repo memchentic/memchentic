@@ -10,8 +10,9 @@ alwaysApply: true
 
 ## Gate
 
-Same gate and precedence as `memchentic-recall`. If a save fails, keep the
-insight and save it at the next step.
+Same gate and precedence as `memchentic-recall`, plan mode included: saving
+a memory does not edit the workspace. If a save fails, keep the insight and
+save it at the next step.
 
 ## When
 
@@ -24,8 +25,12 @@ Durable means any of:
 - a non-obvious bug: root cause and fix;
 - a decision or architecture choice, with the reason and paths;
 - a failed approach and the condition that made it fail;
-- a workflow, command, or environment quirk that took effort to find;
-- a user preference or correction that should stick.
+- a workflow, command, library, API, or environment quirk that took effort
+  to find, including the result of web or docs research;
+- a user preference, correction, or scope cut ("ignore X", "only Y").
+
+Save points to check: research done, a user correction, a plan or design
+locked, a root cause found, a check passing after a fix.
 
 Before you switch subtasks or hand off, save what the last step taught.
 When a tool result carries a memchentic nudge, act on it before you go on.

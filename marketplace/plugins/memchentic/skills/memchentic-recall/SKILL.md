@@ -11,9 +11,9 @@ description: >-
 
 ## Gate
 
-memchentic server configured → assume it is available, even when its tools
-load lazily. No server configured, or a call fails → skip memchentic for this
-turn only; investigate normally.
+If memchentic tools exist in this session, the loop is on, even when the
+tools load lazily: look them up once and use them. If a call fails, continue
+the task and try again at the next step. With no memchentic server, skip.
 
 ## Identity
 
@@ -21,22 +21,20 @@ Call `me` when you need subject, personal space id, memberships, or
 `default_shared_space_id` — especially before a shared write. Prefer a
 per-user API key/JWT for agent sessions (admin search is instance-wide).
 
-## Default start (parallel with code tools)
+## When and how
 
-Run on session start, first meaningful turn, debug/architecture/unfamiliar
-code, user correction, new subsystem, and before retrying a failed approach.
+Recall before you act whenever earlier work could change the approach: task
+start, each new subsystem or path, an error or failed attempt, a user
+correction, before a non-trivial edit or deploy, and on a long task at each
+milestone and before you switch subtasks.
 
-**Start bundle** (one recall wave):
+1. Start with one `find` (entries) with a sharp query: task + subsystem +
+   error.
+2. Add `guide_find` for how-to advice and `about_path` (path + optional
+   `repo_hint`) when editing known files.
+3. `open` the digests that look decisive.
 
-1. `guide_find` — guides only; query = task + subsystem + error; `limit: 8`
-2. `find` — **entries only**; same query; `limit: 10`
-3. `open` at most 3 decisive digests
-4. Editing a known tree → also `about_path` (path + optional `repo_hint`)
-
-Pure rename/typo/comment/trivial config with no decision risk → skip.
-
-Prefer one concrete query over synonym spam. Add mid-task recalls when the
-domain shifts.
+Prefer one concrete query over synonym spam. Recall quietly.
 
 ## Filters (optional)
 
@@ -74,8 +72,7 @@ On `find`, pass `type`, `tags` (AND), `path_hint`, `repo_hint`, `space_id`, or
 4. Digests are leads — verify in-repo before acting.
 5. When a memory changes what you do, tell the user which one (title and
    id). Do not paste whole memory bodies into the chat.
-6. On tool failure: continue; do not retry in the same turn; try again next
-   turn.
+6. On tool failure: continue the task; try again at the next step.
 7. Isolation is server ACL from the connection principal — never invent a
    user id.
 

@@ -8,8 +8,11 @@ Install steps: {doc}`install-marketplace`. Connect the server first:
 {doc}`connect-mcp`.
 
 Install the plugin and connect the server. The agent recalls and captures on
-its own (Cursor rules; Claude Code / Codex session-start and per-prompt hooks;
-Copilot CLI session-start hook).
+its own. The server already sends this loop in its MCP instructions to every
+client; the plugin repeats it inside Cursor (rules plus session-start and
+after-tool hooks) and Claude Code (session-start, per-prompt and after-tool
+hooks), in both the desktop apps and the CLIs. The hooks print text only:
+they make no network calls and need no extra login.
 Do not load a skill or run `/memchentic` just to start that habit.
 
 ## What it teaches
@@ -32,7 +35,7 @@ Do not load a skill or run `/memchentic` just to start that habit.
 | Piece | Role |
 | --- | --- |
 | **Rules** (Cursor) | Always-on recall and capture when a Memchentic server is configured |
-| **Hooks** (Claude / Copilot / Codex) | Session-start injection of the same loop; Claude Code and Codex also get a one-line reminder on every prompt |
+| **Hooks** (Cursor / Claude Code) | Session-start injection of the same loop, plus a short reminder after tool calls (at most every 10 minutes); Claude Code also gets one on every prompt |
 | **Skills** | Deeper playbooks for recall and capture |
 | **Command** | `/memchentic` — optional quick entry point in the host |
 

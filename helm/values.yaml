@@ -135,6 +135,7 @@ config:
   nearDupCandidates: "5"
   overlapScanLimit: "2000"
   memoryUsageScoreWeight: "0.05"
+  memoryNudgeCaptureMinutes: "20"
   # Sliding TTL; "0" disables the default lifetime / the max ceiling.
   memoryDefaultTtlDays: "90"
   memoryTtlExtendDays: "90"

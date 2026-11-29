@@ -8,20 +8,21 @@ demand.
 
 | Rule | Apply | Purpose |
 | --- | --- | --- |
-| `memchentic-recall` | always | Aggressive gated recall (`guide_find` / `find` / `about_path`) |
-| `memchentic-capture` | always | Save entries + guides after verified insights |
+| `memchentic-recall` | always | Recall before acting (`find`, then `guide_find` / `about_path`) |
+| `memchentic-capture` | always | Save entries + guides as soon as something durable is learned |
 
-## Session hook (Claude Code / Copilot CLI / Codex)
+## Hooks (Cursor and Claude Code)
 
-Each host has its own hook file, so no host parses another host's keys:
-`hooks/claude.json` (`SessionStart`, named in `.claude-plugin/plugin.json`),
-`hooks/codex.json` (`SessionStart`, named in `.codex-plugin/plugin.json`) and
-`hooks/hooks.json` (`sessionStart`, Copilot CLI). All three run
-`hooks/session-start.sh`, which injects the recall + capture loop. Install the
-plugin (and for Codex, enable hooks and trust this plugin’s SessionStart hook
-once via `/hooks` or Settings → Hooks; a hook-script change requires trust
-again). No per-session skill load and no `/memchentic` are required to start
-the habit.
+Each host has its own hook file, so no host parses another host's keys. Both
+run `hooks/session-start.sh`, which prints text only (no network, no login).
+
+| Host | File | Events |
+| --- | --- | --- |
+| Cursor | `hooks/hooks.json` | `sessionStart` (full loop), `postToolUse` (short reminder, at most every 10 min) |
+| Claude Code | `hooks/claude.json` | `SessionStart` (full loop), `UserPromptSubmit` and `PostToolUse` (short reminder; tool reminder at most every 10 min) |
+
+No per-session skill load and no `/memchentic` are required to start the
+habit.
 
 ## Skills (deeper playbooks)
 
@@ -64,7 +65,9 @@ Guides are not an entry type.
 
 ## Design notes
 
-Everyday turns use a small loop: `guide_find` + `find` (and `about_path` when
-editing a tree), then `remember` / `guide_write` after verified durable
-insights. Prefer a connected memchentic MCP when it is ready; do not invent
+The loop is always on while the MCP is connected: recall with `find` (and
+`guide_find` / `about_path`) before acting, and `remember` / `guide_write` as
+soon as something durable is learned, with no per-turn limit. The server
+repeats the loop in its MCP instructions and adds a nudge to tool results
+after a stretch without saves. Prefer a connected memchentic MCP when it is ready; do not invent
 tool calls when it is disconnected. Never store secrets.

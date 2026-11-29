@@ -6,8 +6,6 @@ Host catalogs (repo root — required for Cursor GitHub import):
 
 - `.cursor-plugin/marketplace.json`
 - `.claude-plugin/marketplace.json`
-- `.github/plugin/marketplace.json` (Copilot)
-- `.agents/plugins/marketplace.json` (Codex)
 
 Plugin payload: `marketplace/plugins/memchentic/`.
 
@@ -36,8 +34,8 @@ coding / planning craft lives in
 ## Version bumps
 
 Before every commit that changes shipped content under
-`marketplace/plugins/memchentic/`, bump the plugin semver in all three host
-manifests and all four root catalogs (default patch).
+`marketplace/plugins/memchentic/`, bump the plugin semver in both host
+manifests and both root catalogs (default patch).
 
 Run `python3 scripts/check_plugin.py` from the repository root before the
 commit. It fails when the seven files disagree on the plugin version, when a

@@ -27,6 +27,12 @@ that the task is finished. Save when any match:
 - Stable cross-session preference or user correction
 - Hard-won workflow or non-obvious host/MCP/env quirk
 - Reusable “when X, do Y / avoid Z” guidance
+- Result of web or docs research about a library, API, or service
+- A user scope cut or correction (“ignore X”, “only Y”)
+
+Save points to check: research done, a user correction, a plan or design
+locked, a root cause found, a check passing after a fix. Plan mode and other
+read-only modes allow saves: a memory write does not change the workspace.
 
 Bias toward saving what you would otherwise rediscover. No save for routine
 success narration or “task done” with no insight.

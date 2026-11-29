@@ -18,8 +18,8 @@ run `hooks/session-start.sh`, which prints text only (no network, no login).
 
 | Host | File | Events |
 | --- | --- | --- |
-| Cursor | `hooks/hooks.json` | `sessionStart` (full loop), `postToolUse` (short reminder, at most every 10 min) |
-| Claude Code | `hooks/claude.json` | `SessionStart` (full loop), `UserPromptSubmit` and `PostToolUse` (short reminder; tool reminder at most every 10 min) |
+| Cursor | `hooks/hooks.json` | `sessionStart` (full loop), `postToolUse` (short reminder, at most every 5 min) |
+| Claude Code | `hooks/claude.json` | `SessionStart` (full loop), `UserPromptSubmit` and `PostToolUse` (short reminder; tool reminder at most every 5 min) |
 
 No per-session skill load and no `/memchentic` are required to start the
 habit.

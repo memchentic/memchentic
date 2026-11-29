@@ -99,6 +99,11 @@ class Settings(BaseSettings):
     )
     memory_max_ttl_days: int = Field(default=730, ge=0, alias="MEMORY_MAX_TTL_DAYS")
     memory_usage_score_weight: float = Field(default=0.05, ge=0, alias="MEMORY_USAGE_SCORE_WEIGHT")
+    # Minutes of MCP activity without a write before tool results carry a
+    # capture nudge. 0 disables the nudge.
+    memory_nudge_capture_minutes: int = Field(
+        default=20, ge=0, alias="MEMORY_NUDGE_CAPTURE_MINUTES"
+    )
     search_usage_decay_weight: float = Field(
         default=0.15, ge=0, le=1.0, alias="SEARCH_USAGE_DECAY_WEIGHT"
     )

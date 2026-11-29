@@ -122,6 +122,7 @@ lists by rank, and then multiplies each hit by the factors below.
 | `SEARCH_RECENCY_WEIGHT` | `0.25` | Recency factor `1 + value * freshness`: a just-written memory scores at most `1 + value` times an old one. Range 0 to 1; `0` turns recency off |
 | `SEARCH_PATH_BOOST` | `0.15` | Factor `1 + value` when the path hint given by the caller is contained in the path hint of the memory |
 | `MEMORY_USAGE_SCORE_WEIGHT` | `0.05` | Factor `1 + ln(1 + recall_count) * value` |
+| `MEMORY_NUDGE_CAPTURE_MINUTES` | `20` | Minutes of MCP activity without a write before a tool result carries a capture nudge; `0` disables it |
 | `NEAR_DUP_THRESHOLD` | `0.92` | Minimum cosine similarity at which two memories are near-duplicates |
 | `NEAR_DUP_CANDIDATES` | `5` | Number of nearest memories checked for a near-duplicate on write |
 | `OVERLAP_SCAN_LIMIT` | `2000` | Maximum number of memories that `overlap_report` compares |

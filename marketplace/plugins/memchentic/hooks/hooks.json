@@ -3,9 +3,14 @@
   "hooks": {
     "sessionStart": [
       {
-        "type": "command",
-        "bash": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/session-start.sh\" copilot",
-        "timeoutSec": 10
+        "command": "bash \"${CURSOR_PLUGIN_ROOT}/hooks/session-start.sh\" cursor",
+        "timeout": 10
+      }
+    ],
+    "postToolUse": [
+      {
+        "command": "bash \"${CURSOR_PLUGIN_ROOT}/hooks/session-start.sh\" cursor-tool",
+        "timeout": 10
       }
     ]
   }

@@ -74,6 +74,18 @@ Supersedes and overlap: {doc}`hygiene`.
 Hygiene concepts and admin automation: {doc}`hygiene`. Revisions, feedback, and
 ingest flow: {doc}`memory`.
 
+## Memory loop
+
+The server's MCP `instructions` tell every connected client to run the memory
+loop on its own: recall with `find` (then `guide_find` / `about_path`) before
+acting, and save with `remember` / `guide_write` as soon as something durable
+is learned, with no per-turn limit and at each milestone of a long task.
+
+After a stretch of tool activity with no save, a successful tool result can
+carry one extra text block that starts with `memchentic nudge:` and asks the
+agent to save what it has learned. `structuredContent` is unchanged. Set
+`MEMORY_NUDGE_CAPTURE_MINUTES` (default `20`, `0` turns it off) to tune it.
+
 ## Results and errors
 
 Every memory a tool returns names its author (`created_by`,

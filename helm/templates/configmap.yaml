@@ -27,6 +27,7 @@ data:
   NEAR_DUP_CANDIDATES: {{ .Values.config.nearDupCandidates | quote }}
   OVERLAP_SCAN_LIMIT: {{ .Values.config.overlapScanLimit | quote }}
   MEMORY_USAGE_SCORE_WEIGHT: {{ .Values.config.memoryUsageScoreWeight | quote }}
+  MEMORY_NUDGE_CAPTURE_MINUTES: {{ .Values.config.memoryNudgeCaptureMinutes | quote }}
   MEMORY_DEFAULT_TTL_DAYS: {{ .Values.config.memoryDefaultTtlDays | quote }}
   MEMORY_TTL_EXTEND_DAYS: {{ .Values.config.memoryTtlExtendDays | quote }}
   MEMORY_TTL_TOUCH_DEBOUNCE_HOURS: {{ .Values.config.memoryTtlTouchDebounceHours | quote }}

@@ -42,7 +42,7 @@ Shared work makes it worse. One person’s runbook or policy never reaches the n
 | **Agents connect** | MCP-native — the same application is the memory server. No glue service. |
 | **ACL holds** | Personal stays personal; groups stay intentional. Real users, server-enforced access. |
 
-Agents write durable memory when something is verified and worth keeping. They read it back at the start of the next job — across Cursor, Claude Code, Copilot, Codex, and other MCP clients.
+Agents save durable memory as soon as they learn it and read it back before they act, through long tasks and across sessions. The loop ships in the MCP instructions for every client; the plugin adds rules and hooks for Cursor and Claude Code.
 
 <p align="center">
   <img src="assets/screenshots/memory-detail.png" alt="Opening a single memory with full body and metadata" width="720">

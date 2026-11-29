@@ -16,6 +16,7 @@ import posixpath
 import re
 import subprocess
 import sys
+import tempfile
 from collections.abc import Callable
 from pathlib import Path
 
@@ -23,20 +24,18 @@ PLUGIN = "marketplace/plugins/memchentic"
 REPO_URL = "https://github.com/memchentic/memchentic"
 MANIFESTS = {
     "claude": f"{PLUGIN}/.claude-plugin/plugin.json",
-    "codex": f"{PLUGIN}/.codex-plugin/plugin.json",
     "cursor": f"{PLUGIN}/.cursor-plugin/plugin.json",
 }
 CATALOGS = [
     ".cursor-plugin/marketplace.json",
     ".claude-plugin/marketplace.json",
-    ".github/plugin/marketplace.json",
-    ".agents/plugins/marketplace.json",
 ]
 ENTITIES = "application/api/src/memchentic/models/entities.py"
 CAPTURE_RULE = f"{PLUGIN}/rules/memchentic-capture.mdc"
 CAPTURE_SKILL = f"{PLUGIN}/skills/memchentic-capture/SKILL.md"
 HOOK_SCRIPT = f"{PLUGIN}/hooks/session-start.sh"
-COPILOT_HOOKS = f"{PLUGIN}/hooks/hooks.json"
+CURSOR_HOOKS = f"{PLUGIN}/hooks/hooks.json"
+CLAUDE_HOOKS = f"{PLUGIN}/hooks/claude.json"
 ALWAYS_ON_BUDGET_BYTES = 8400
 HOOK_CONTEXT_MAX_CHARS = 4000
 
@@ -163,24 +162,22 @@ def check_paths(files: Files) -> list[str]:
 
 
 def check_hooks(files: Files) -> list[str]:
-    """Each host has its own hook file with only its own event schema."""
+    """Each host manifest names its own hook file with only its own event schema."""
     errors: list[str] = []
-    for host in ("claude", "codex"):
+    expected = {
+        "claude": (CLAUDE_HOOKS, None, ["PostToolUse", "SessionStart", "UserPromptSubmit"]),
+        "cursor": (CURSOR_HOOKS, 1, ["postToolUse", "sessionStart"]),
+    }
+    for host, (want, version, events) in expected.items():
         ref = parse(files, MANIFESTS[host], errors).get("hooks", "")
-        path = posixpath.normpath(posixpath.join(PLUGIN, ref))
-        if not ref or path == COPILOT_HOOKS:
-            errors.append(f"{MANIFESTS[host]}: hooks must name this host's own file, got {ref!r}")
+        path = posixpath.normpath(posixpath.join(PLUGIN, ref)) if ref else ""
+        if path != want:
+            errors.append(f"{MANIFESTS[host]}: hooks must name {want}, got {ref!r}")
             continue
         data = parse(files, path, errors)
-        events = sorted(data.get("hooks", {}))
-        if sorted(data) != ["hooks"] or events != ["SessionStart", "UserPromptSubmit"]:
-            errors.append(
-                f"{path}: expected hooks.SessionStart and hooks.UserPromptSubmit, "
-                f"got keys {sorted(data)} events {events}"
-            )
-    copilot = parse(files, COPILOT_HOOKS, errors)
-    if copilot.get("version") != 1 or sorted(copilot.get("hooks", {})) != ["sessionStart"]:
-        errors.append(f"{COPILOT_HOOKS}: expected version 1 and only hooks.sessionStart")
+        got = sorted(data.get("hooks", {}))
+        if data.get("version") != version or got != events:
+            errors.append(f"{path}: expected version {version} and events {events}, got {got}")
     for path in hook_json_files(files):
         if "/hooks/session-start.sh" not in files[path]:
             errors.append(f"{path}: does not run hooks/session-start.sh")
@@ -272,7 +269,7 @@ def check_size(files: Files) -> list[str]:
 
 
 def check_script(files: Files) -> list[str]:
-    """The hook script prints valid JSON in both output shapes."""
+    """The hook script prints valid JSON for every host mode, and tool modes throttle."""
     errors: list[str] = []
     text = files.get(HOOK_SCRIPT)
     if text is None:
@@ -282,35 +279,47 @@ def check_script(files: Files) -> list[str]:
         errors.append(
             f"{HOOK_SCRIPT}: CONTEXT must be one single-quoted string without apostrophes"
         )
-    env = {k: v for k, v in os.environ.items() if k != "COPILOT_CLI"}
-    for args, key in (
-        ([], "hookSpecificOutput"),
-        (["prompt"], "hookSpecificOutput"),
-        (["copilot"], "additionalContext"),
-    ):
-        run = subprocess.run(
-            ["bash", "-s", "--", *args],
-            input=text,
-            capture_output=True,
-            text=True,
-            timeout=10,
-            env=env,
-            check=False,
-        )
-        label = f"{HOOK_SCRIPT} {' '.join(args)}".strip()
-        try:
-            out = json.loads(run.stdout)
-        except json.JSONDecodeError:
-            detail = run.stderr.strip()[:200]
-            errors.append(f"{label}: exit {run.returncode}, output is not JSON: {detail}")
-            continue
-        if list(out) != [key]:
-            errors.append(f"{label}: top-level keys {list(out)}, expected [{key!r}]")
-        nested = out.get("hookSpecificOutput")
-        context = (nested if isinstance(nested, dict) else out).get("additionalContext", "")
-        if not 0 < len(context) <= HOOK_CONTEXT_MAX_CHARS:
-            limit = HOOK_CONTEXT_MAX_CHARS
-            errors.append(f"{label}: context length {len(context)} is not within 1..{limit}")
+    with tempfile.TemporaryDirectory() as tmp:
+        script = Path(tmp) / "hook.sh"
+        script.write_text(text)
+        env = {**os.environ, "TMPDIR": tmp}
+        for args, key in (
+            ([], "hookSpecificOutput"),
+            (["prompt"], "hookSpecificOutput"),
+            (["tool"], "hookSpecificOutput"),
+            (["cursor"], "additional_context"),
+            (["cursor-tool"], "additional_context"),
+        ):
+            label = f"{HOOK_SCRIPT} {' '.join(args)}".strip()
+            for attempt in ("first", "repeat"):
+                run = subprocess.run(
+                    ["bash", str(script), *args],
+                    input=json.dumps({"session_id": label, "conversation_id": label}),
+                    capture_output=True,
+                    text=True,
+                    timeout=10,
+                    env=env,
+                    check=False,
+                )
+                try:
+                    out = json.loads(run.stdout)
+                except json.JSONDecodeError:
+                    detail = run.stderr.strip()[:200]
+                    errors.append(f"{label}: exit {run.returncode}, output is not JSON: {detail}")
+                    break
+                throttled = attempt == "repeat" and bool(args) and args[0].endswith("tool")
+                if throttled:
+                    if out != {}:
+                        errors.append(f"{label}: repeat within the throttle printed {list(out)}")
+                    continue
+                if list(out) != [key]:
+                    errors.append(f"{label}: top-level keys {list(out)}, expected [{key!r}]")
+                nested = out.get("hookSpecificOutput")
+                ctx = (nested if isinstance(nested, dict) else out)
+                context = ctx.get("additionalContext") or ctx.get("additional_context", "")
+                if not 0 < len(context) <= HOOK_CONTEXT_MAX_CHARS:
+                    limit = HOOK_CONTEXT_MAX_CHARS
+                    errors.append(f"{label}: context length {len(context)} is not within 1..{limit}")
     return errors
 
 

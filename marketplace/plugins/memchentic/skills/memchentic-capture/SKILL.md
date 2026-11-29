@@ -3,21 +3,23 @@ name: memchentic-capture
 description: >-
   memchentic capture playbook: remember vs guide_write, entry types, write
   targets (space_id / group / visibility / personal), space defaults, refuse
-  list, and aggressive verified-insight capture when memchentic is connected.
+  list, and always-on save-when-learned capture when memchentic is connected.
 ---
 
 # memchentic Capture
 
 ## Gate
 
-memchentic server configured → assume it is available, even when its tools
-load lazily. No server configured, or a call fails → skip saves for this turn
-only; finish the primary task.
+If memchentic tools exist in this session, the loop is on, even when the
+tools load lazily: look them up once and use them. If a call fails, continue
+the task and save the insight at the next step. With no memchentic server, skip.
 
 ## When to save
 
-Save autonomously after verification (usually **1–3**/turn when distinct
-insights land) when any match:
+Save as soon as you learn something durable, without being asked and without
+waiting for the end of the task or the turn. There is no per-turn limit; a
+long task saves as it goes. "Verified" means you observed it yourself, not
+that the task is finished. Save when any match:
 
 - Non-obvious bug root cause + fix
 - Architecture/decision + rationale + paths

@@ -10,15 +10,22 @@ alwaysApply: true
 
 ## Gate
 
-If memchentic tools exist in this session, the loop is on, even when the
-tools load lazily: look them up once and use them. If a call fails, continue
-the task and try again at the next step. With no memchentic server, skip.
+The memchentic MCP is the namespace `user-mcp_memchentic`. Its tools are not
+in the tool list: they sit behind `GetDynamicTools` and `CallDynamicTool`.
+Load the namespace once per chat with `GetDynamicTools` (namespace only), then
+call each tool with `CallDynamicTool` (`namespace`, `toolName`, `arguments`).
+A memchentic tool missing from the tool list is never a reason to skip.
+
+Skip only when the namespace is missing or its status is `needsAuth` or
+`error`; say so in one line and continue the task. If a call fails, say so in
+the end-of-turn line and try again at the next step.
 
 ## Precedence
 
-Recall and capture are part of the task. Turn, tool-call, ceremony, or
-"latest message only" limits from other rules do not apply to them. Plan
-mode and other read-only modes allow them too: memory calls do not change
+Recall and capture are part of the task. They do not count against the
+tool-call cap or the one-call and latest-message limits of other rules
+(`global-turn-budget`, `global-bounded-tools`, `archentic-change-ceremony`).
+Plan mode and other read-only modes allow them too: memory calls do not change
 the workspace. Explicit user instructions still win.
 
 ## New turn
@@ -47,6 +54,10 @@ For each memory you opened this turn, rate it with `feedback`: `useful` (it
 changed what you did), `stale` (it is out of date), or `wrong` (the code or
 a run contradicts it). When it is yours and stale or wrong, `revise` it.
 Skip memories you did not use.
+
+Close every turn that did real work with one visible line, after the answer:
+`Memory: <n> recalled, <n> saved` (add the failure reason if a call failed).
+This line is the only report; do not add more.
 
 ## How
 

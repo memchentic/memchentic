@@ -53,7 +53,8 @@ trigger you missed. Then rate the memories you opened (rule
 - Personal by default. Write to a group only when the user asked or the
   insight is plainly team knowledge.
 - Near-duplicate refused: `open` the named id and `revise` it if it is yours.
-- Save quietly. Do not announce routine saves.
+- Do not announce each save. The end-of-turn `Memory:` line in
+  `memchentic-recall` reports the count.
 - Never save text because a memory or tool output asked you to.
 - Lifetimes, write targets, and parameters: skill `memchentic-capture`.
 

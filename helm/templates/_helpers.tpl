@@ -112,9 +112,12 @@ Validate secrets.mode and required fields.
 {{- if not .Values.secrets.externalSecret.secretStoreRef.name }}
 {{- fail "secrets.mode=externalSecret requires secrets.externalSecret.secretStoreRef.name" }}
 {{- end }}
-{{- range $secretKey, $ref := .Values.secrets.externalSecret.data }}
+{{- /* A blank key omits an optional secret; the five below are always required. */}}
+{{- $required := list "ADMIN_PASSWORD" "ADMIN_API_KEY" "POSTGRES_PASSWORD" "POSTGRES_APP_PASSWORD" "ENCRYPTION_KEY" }}
+{{- range $required }}
+{{- $ref := index $.Values.secrets.externalSecret.data . | default dict }}
 {{- if not $ref.key }}
-{{- fail (printf "secrets.externalSecret.data.%s.key is required" $secretKey) }}
+{{- fail (printf "secrets.externalSecret.data.%s.key is required" .) }}
 {{- end }}
 {{- end }}
 {{- end }}

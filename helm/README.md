@@ -71,8 +71,14 @@ five is missing, a placeholder, or too short:
 ### Vault (homelab-style)
 
 SecretStore points at Vault; chart ExternalSecret maps properties. Every key
-under `secrets.externalSecret.data` needs a `key`, including
-`OAUTH_CLIENT_SECRET`:
+under `secrets.externalSecret.data` maps one secret to a provider item. A
+blank `key` omits that secret from the ExternalSecret. Five secrets always
+need a `key` and the render fails without one: `ADMIN_PASSWORD`,
+`ADMIN_API_KEY`, `POSTGRES_PASSWORD`, `POSTGRES_APP_PASSWORD` and
+`ENCRYPTION_KEY`. `OAUTH_CLIENT_SECRET`, `SMTP_PASSWORD`,
+`MEMORY_LLM_API_KEY` and `MEMORY_DECISION_API_KEY` are optional; leave their
+`key` blank to omit them (the application then treats them as empty). Set
+`OAUTH_CLIENT_SECRET` when you use an external provider:
 
 ```yaml
 secrets:

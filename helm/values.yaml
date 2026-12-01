@@ -203,6 +203,8 @@ secrets:
       name: ""
       kind: ClusterSecretStore
     # Each key → provider remoteRef. Property semantics depend on the backend.
+    # A blank key omits that secret. ADMIN_PASSWORD, ADMIN_API_KEY,
+    # POSTGRES_PASSWORD, POSTGRES_APP_PASSWORD and ENCRYPTION_KEY must have a key.
     data:
       ADMIN_PASSWORD:
         key: ""

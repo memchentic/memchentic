@@ -197,9 +197,6 @@ jobs:
             --set secrets.externalSecret.data.POSTGRES_APP_PASSWORD.key=memchentic/render
             --set secrets.externalSecret.data.ENCRYPTION_KEY.key=memchentic/render
             --set secrets.externalSecret.data.OAUTH_CLIENT_SECRET.key=memchentic/render
-            --set secrets.externalSecret.data.SMTP_PASSWORD.key=memchentic/render
-            --set secrets.externalSecret.data.MEMORY_LLM_API_KEY.key=memchentic/render
-            --set secrets.externalSecret.data.MEMORY_DECISION_API_KEY.key=memchentic/render
           )
           helm template ci helm "${base[@]}" "${existing[@]}" > /dev/null
           helm template ci helm "${base[@]}" "${inline[@]}" > /dev/null
@@ -244,6 +241,32 @@ jobs:
           test "$(render --set postgres.networkPolicy.enabled=false | grep -c '^kind: NetworkPolicy$')" = "0"
           test "$(render --set postgres.enabled=false --set config.postgresHostname=db.example.com | grep -c '^kind: NetworkPolicy$')" = "0"
           test "$(render | grep -c 'POSTGRES_APP_USER')" = "1"
+          # externalSecret: a blank key omits a secret; the five required keys must be set.
+          # Optional secrets stay at the chart default (blank key).
+          ext_args=(
+            --set secrets.mode=externalSecret
+            --set secrets.externalSecret.secretStoreRef.name=render-only-store
+            --set secrets.externalSecret.data.ADMIN_PASSWORD.key=memchentic/render
+            --set secrets.externalSecret.data.ADMIN_API_KEY.key=memchentic/render
+            --set secrets.externalSecret.data.POSTGRES_PASSWORD.key=memchentic/render
+            --set secrets.externalSecret.data.POSTGRES_APP_PASSWORD.key=memchentic/render
+            --set secrets.externalSecret.data.ENCRYPTION_KEY.key=memchentic/render
+            --set secrets.externalSecret.data.OAUTH_CLIENT_SECRET.key=memchentic/render
+          )
+          ext_render() {
+            helm template ci helm --set config.baseUrl=https://memchentic.example.com \
+              "${ext_args[@]}" --show-only templates/external-secret.yaml "$@"
+          }
+          test "$(ext_render | grep -c 'secretKey: ')" = "6"
+          test "$(ext_render | grep -c 'secretKey: OAUTH_CLIENT_SECRET')" = "1"
+          test "$(ext_render | grep -c -E 'SMTP_PASSWORD|MEMORY_LLM_API_KEY|MEMORY_DECISION_API_KEY')" = "0"
+          test "$(ext_render | grep -c 'key: ""')" = "0"
+          test "$(ext_render --set secrets.externalSecret.data.OAUTH_CLIENT_SECRET.key= | grep -c 'secretKey: OAUTH_CLIENT_SECRET')" = "0"
+          test "$(ext_render --set secrets.externalSecret.data.SMTP_PASSWORD.key=memchentic/render | grep -c 'secretKey: SMTP_PASSWORD')" = "1"
+          if ext_render --set secrets.externalSecret.data.ADMIN_PASSWORD.key= > /dev/null 2>&1; then
+            echo "blank ADMIN_PASSWORD key must fail the render" >&2
+            exit 1
+          fi
 
   lint:
     name: Lint (actionlint, hadolint)

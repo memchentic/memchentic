@@ -35,8 +35,11 @@ coding / planning craft lives in
 
 Before every commit that changes shipped content under
 `marketplace/plugins/memchentic/`, bump the plugin semver in both host
-manifests and both root catalogs (default patch).
+manifests, both root catalogs, and the OpenCode `package.json` (default
+patch).
 
 Run `python3 scripts/check_plugin.py` from the repository root before the
-commit. It fails when the seven files disagree on the plugin version, when a
-URL or path in them is wrong, or when the rules, skills and hook drift apart.
+commit. It fails when the versioned files disagree on the plugin version, when a
+URL or path in them is wrong, or when the rules, skills and hook drift apart
+(including the OpenCode plugin texts in `src/text.ts` versus
+`hooks/session-start.sh`).

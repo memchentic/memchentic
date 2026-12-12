@@ -256,7 +256,7 @@ Four version lines exist. They are independent of each other.
 | Application release | The image tag, computed by the **Publish App Image** workflow from the registry tags. The only copy in this repository is `appVersion` in `helm/Chart.yaml` | The image tag names a release. Change `appVersion` in the same change that makes the chart deploy a new image |
 | Python package | `[project].version` in `application/api/pyproject.toml` | Not a release number. Do not write it by hand in any other Python file (`memchentic.__version__` reads it from the installed package metadata) |
 | Helm chart | `version` in `helm/Chart.yaml` | Increase it with every change to the chart |
-| Plugin | `version` in the three files `marketplace/plugins/memchentic/.*-plugin/plugin.json` and in the four catalogs `.cursor-plugin/marketplace.json`, `.claude-plugin/marketplace.json`, `.github/plugin/marketplace.json`, `.agents/plugins/marketplace.json` | All seven values are equal. Change them together |
+| Plugin | `version` in the files `marketplace/plugins/memchentic/.*-plugin/plugin.json`, in the catalogs `.cursor-plugin/marketplace.json` and `.claude-plugin/marketplace.json`, and in `marketplace/plugins/memchentic/package.json` (the OpenCode package) | All values are equal. Change them together (`scripts/check_plugin.py` fails when they disagree) |
 
 `metadata.version` in the catalogs is the version of the catalog file.
 `version` in `marketplace/plugins/memchentic/hooks/hooks.json` is the format

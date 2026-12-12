@@ -1,0 +1,33 @@
+{
+  "name": "memchentic-opencode-plugin",
+  "version": "0.5.4",
+  "description": "memchentic MCP craft for OpenCode: gated recall/capture loop injected as text only, no network calls. Pair with a connected memchentic MCP server.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "src",
+    "skills",
+    "commands"
+  ],
+  "license": "MIT",
+  "homepage": "https://github.com/memchentic/memchentic",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/memchentic/memchentic.git",
+    "directory": "marketplace/plugins/memchentic"
+  },
+  "keywords": [
+    "memchentic",
+    "memory",
+    "mcp",
+    "opencode",
+    "plugin",
+    "recall",
+    "capture"
+  ],
+  "dependencies": {
+    "@opencode/plugin": "^2.5.1"
+  }
+}

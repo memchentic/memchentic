@@ -36,6 +36,9 @@ CAPTURE_SKILL = f"{PLUGIN}/skills/memchentic-capture/SKILL.md"
 HOOK_SCRIPT = f"{PLUGIN}/hooks/session-start.sh"
 CURSOR_HOOKS = f"{PLUGIN}/hooks/hooks.json"
 CLAUDE_HOOKS = f"{PLUGIN}/hooks/claude.json"
+OPENCODE_PACKAGE = f"{PLUGIN}/package.json"
+OPENCODE_TEXT = f"{PLUGIN}/src/text.ts"
+OPENCODE_INDEX = f"{PLUGIN}/src/index.ts"
 ALWAYS_ON_BUDGET_BYTES = 8400
 HOOK_CONTEXT_MAX_CHARS = 4000
 
@@ -102,15 +105,16 @@ def section(text: str, heading: str) -> str | None:
 def check_json(files: Files) -> list[str]:
     """Every manifest, catalog and hook file parses as a JSON object."""
     errors: list[str] = []
-    for path in (*MANIFESTS.values(), *CATALOGS, *hook_json_files(files)):
+    for path in (*MANIFESTS.values(), OPENCODE_PACKAGE, *CATALOGS, *hook_json_files(files)):
         parse(files, path, errors)
     return errors
 
 
 def check_versions(files: Files) -> list[str]:
-    """All seven files carry the same MAJOR.MINOR.PATCH plugin version."""
+    """All versioned files carry the same MAJOR.MINOR.PATCH plugin version."""
     errors: list[str] = []
     seen = {path: parse(files, path, errors).get("version") for path in MANIFESTS.values()}
+    seen[OPENCODE_PACKAGE] = parse(files, OPENCODE_PACKAGE, errors).get("version")
     seen.update({path: entry.get("version") for path, entry, _ in catalog_entries(files, errors)})
     for path, version in seen.items():
         if not re.fullmatch(r"\d+\.\d+\.\d+", str(version)):
@@ -329,6 +333,62 @@ def check_script(files: Files) -> list[str]:
     return errors
 
 
+def _shell_string(files: Files, name: str) -> str | None:
+    """Return the single-quoted ``name='...'`` value from the hook script."""
+    match = re.search(rf"^{name}='(.*?)'$", files.get(HOOK_SCRIPT, ""), re.S | re.M)
+    return match.group(1) if match else None
+
+
+def _ts_string(text: str, name: str) -> str | None:
+    """Return the JSON-string value of ``export const name = "...";``."""
+    match = re.search(rf'export const {name}[^=]*= ("(?:[^"\\]|\\.)*");', text)
+    if match is None:
+        return None
+    try:
+        value = json.loads(match.group(1))
+    except json.JSONDecodeError:
+        return None
+    return value if isinstance(value, str) else None
+
+
+def check_opencode(files: Files) -> list[str]:
+    """The OpenCode package shape and its texts stay in sync with the hook script."""
+    errors: list[str] = []
+    package = parse(files, OPENCODE_PACKAGE, errors)
+    if package:
+        if package.get("type") != "module":
+            errors.append(f"{OPENCODE_PACKAGE}: type must be \"module\"")
+        exports = package.get("exports", {})
+        if not isinstance(exports, dict) or exports.get(".") != "./src/index.ts":
+            errors.append(f"{OPENCODE_PACKAGE}: exports[\".\"] must be ./src/index.ts")
+        shipped = package.get("files", [])
+        for needed in ("src", "skills"):
+            if needed not in shipped:
+                errors.append(f"{OPENCODE_PACKAGE}: files must cover {needed}/ (got {shipped!r})")
+        if "@opencode/plugin" not in package.get("dependencies", {}):
+            errors.append(f"{OPENCODE_PACKAGE}: dependencies must include @opencode/plugin")
+    texts = files.get(OPENCODE_TEXT, "")
+    if OPENCODE_TEXT not in files:
+        errors.append(f"{OPENCODE_TEXT}: file is missing")
+    for name in ("CONTEXT", "REMINDER"):
+        if _ts_string(texts, name) != _shell_string(files, name):
+            errors.append(
+                f"{OPENCODE_TEXT}: {name} differs from {HOOK_SCRIPT}; keep the copies in sync"
+            )
+    shell = files.get(HOOK_SCRIPT, "")
+    for name in ("RECALL_EVERY", "SAVE_EVERY", "STOP_MIN_TOOLS"):
+        shell_value = re.search(rf"^{name}=(\d+)$", shell, re.M)
+        ts_value = re.search(rf"export const {name}[^=]*= (\d+);", texts)
+        if not shell_value or not ts_value or shell_value.group(1) != ts_value.group(1):
+            errors.append(f"{OPENCODE_TEXT}: {name} differs from {HOOK_SCRIPT}")
+    index = files.get(OPENCODE_INDEX, "")
+    if 'id: "memchentic"' not in index:
+        errors.append(f"{OPENCODE_INDEX}: Plugin.define id must be \"memchentic\"")
+    if "server:" not in index and "serverV1" not in index:
+        errors.append(f"{OPENCODE_INDEX}: default export must expose the V1 server() twin")
+    return errors
+
+
 CHECKS: dict[str, Callable[[Files], list[str]]] = {
     "json": check_json,
     "versions": check_versions,
@@ -340,6 +400,7 @@ CHECKS: dict[str, Callable[[Files], list[str]]] = {
     "sync": check_sync,
     "size": check_size,
     "script": check_script,
+    "opencode": check_opencode,
 }
 
 

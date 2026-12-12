@@ -10,9 +10,10 @@ Install steps: {doc}`install-marketplace`. Connect the server first:
 Install the plugin and connect the server. The agent recalls and captures on
 its own. The server already sends this loop in its MCP instructions to every
 client; the plugin repeats it inside Cursor (rules plus a session-start
-hook) and Claude Code (a session-start hook), in both the desktop apps and
-the CLIs. The hooks print text only:
-they make no network calls and need no extra login.
+hook), Claude Code (a session-start hook), and OpenCode (a plugin package
+installed from the git subdirectory; tested on OpenCode 2.5.1, with a
+best-effort V1 twin for 1.18.29+), in both the desktop apps and the CLIs. The hooks print text
+only: they make no network calls and need no extra login.
 Do not load a skill or run `/memchentic` just to start that habit.
 
 ## What it teaches
@@ -35,7 +36,7 @@ Do not load a skill or run `/memchentic` just to start that habit.
 | Piece | Role |
 | --- | --- |
 | **Rules** (Cursor) | Always-on recall and capture when a Memchentic server is configured |
-| **Hooks** (Cursor / Claude Code) | Session start: memchentic is connected, load the tools and run one `find` before the first answer. First tool call of a turn: asks for a `find` when the turn started without one. Mid-turn: tool-call counts nudge a recall or save after a long gap. End of turn: a stop check asks for a save when the turn ran many tools and saved nothing. The rules give one save trigger per memory type |
+| **Hooks** (Cursor / Claude Code / OpenCode) | Session start: memchentic is connected, load the tools and run one `find` before the first answer. First tool call of a turn: asks for a `find` when the turn started without one. Mid-turn: tool-call counts nudge a recall or save after a long gap. End of turn: a stop check asks for a save when the turn ran many tools and saved nothing (on OpenCode this is a one-shot follow-up message on session idle, a best-effort approximation of the stop hooks). The rules give one save trigger per memory type |
 
 ## Keep the hooks alive across plugin updates
 

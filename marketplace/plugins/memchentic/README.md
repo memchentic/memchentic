@@ -35,6 +35,52 @@ the same loop there.
 No per-session skill load and no `/memchentic` are required to start the
 habit.
 
+## Hooks (OpenCode)
+
+OpenCode has no marketplace catalog format; the plugin is a package with a
+`package.json` entrypoint (`src/index.ts`) installable from a git
+subdirectory. Tested with V2 (OpenCode 2.5.1). One package also carries a
+V1 twin for OpenCode **1.18.29 or newer** (the object entrypoint with both
+`setup()` and `server()`): V2 uses `setup()`, V1 uses `server()`, kept as
+separate implementations in `src/index.ts` and `src/v1.ts` over the shared
+counting core in `src/core.ts`. The V1 hooks were verified against real
+1.18.29 and 1.19.6 hosts via a local plugin file; the V1 package-installer
+route was not verifiable in the sandbox used for development, so treat V1
+as best-effort until it is exercised end-to-end from the published git spec. The injected texts in `src/text.ts` are verbatim
+copies of `hooks/session-start.sh`; `scripts/check_plugin.py` fails when
+they drift. The plugin makes no network calls and never calls memchentic
+itself — it only checks that a memchentic MCP server is connected and
+injects text when it is. With no connected memchentic MCP it stays silent.
+
+```shell
+opencode plugin add 'github:memchentic/memchentic#main::path:marketplace/plugins/memchentic'
+```
+
+or in `opencode.json(c)` (V2; on V1 the same entry under the `plugin` key):
+
+```jsonc
+{ "plugins": ["github:memchentic/memchentic#main::path:marketplace/plugins/memchentic"] }
+```
+
+Then connect the memchentic MCP server as usual — the plugin alone does
+nothing without it.
+
+| Cursor / Claude Code event | OpenCode V2 | OpenCode V1 |
+| --- | --- | --- |
+| `sessionStart` / `SessionStart` (full loop) | session `context` hook, first agent-loop request of a session only | first `chat.message` (the V1 system transform also runs for title generation, which would consume the prime) |
+| `UserPromptSubmit` (short reminder, new turn) | session `prompt` hook (also resets per-turn counters) | `chat.message` |
+| `postToolUse` / `PostToolUse` (counting, gap nudges) | tool `execute.after` hook → pending reminder on the next model request | `tool.execute.after` → pending reminder on the next system transform |
+| `stop` / `Stop` (end-of-turn save check) | `experimental.idle` session hook (with a `session.idle` event fallback) → one synthetic follow-up message | `session.idle` event → one prompt follow-up |
+
+Approximations, honestly: OpenCode has no blocking Stop hook, so the
+end-of-turn check is a best-effort one-shot follow-up message (closest to
+Cursor's `followup_message`), fired at most once per turn and never looped.
+The first turn of a session gets the full loop text in the system prompt
+and not the short reminder on the prompt, so the two never stack in one
+turn. Skills and the `/memchentic` command are registered by the V2
+`setup()`; on V1 the loop hooks work and the skills can be pointed at
+directly with a `skills` source for this plugin's `skills/` directory.
+
 ## Skills (deeper playbooks)
 
 | Skill | Purpose |
